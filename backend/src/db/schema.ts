@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, varchar, timestamp, date, vector, boolean } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, varchar, timestamp, date, vector, boolean, jsonb } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 
 // 1. HOSPITALS (from organizations.csv)
@@ -264,6 +264,7 @@ export const clinicalEmbeddings = pgTable('clinical_embeddings', {
   encounterId: uuid('encounter_id').references(() => encounters.id, { onDelete: 'cascade' }),
   chunkText: text('chunk_text').notNull(),
   embedding: vector('embedding', { dimensions: 768 }), // 768 dimensions for Gemini text-embedding-004
+  metadata: jsonb('metadata'), // Cached provenance: { hospitalName, encounterDate, encounterClass, conditions, medications }
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 

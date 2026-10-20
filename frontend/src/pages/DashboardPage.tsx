@@ -21,13 +21,10 @@ import { AdminHospitalsView } from '@/components/admin/AdminHospitalsView';
 import { AdminAuditView } from '@/components/admin/AdminAuditView';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { 
-  Bot
-} from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
-  const [sidebarView, setSidebarView] = useState<'patients' | 'grants' | 'copilot' | 'new-visit'>('patients');
+  const [sidebarView, setSidebarView] = useState<'patients' | 'grants' | 'new-visit'>('patients');
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
   const [hospitalView, setHospitalView] = useState<HospitalView>('doctors');
   const [patientTab, setPatientTab] = useState<PatientViewTab>('timeline');
@@ -159,52 +156,6 @@ export const DashboardPage: React.FC = () => {
                 setSidebarView('patients');
               }}
             />
-          )}
-
-          {sidebarView === 'copilot' && (
-            <div className="max-w-3xl mx-auto space-y-6">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <h1 className="text-2xl font-bold tracking-tight text-foreground">AI Clinical Copilot</h1>
-                  <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-                    Slice 4 Upcoming
-                  </span>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Authorized contextual retrieval & grounding over longitudinal medical records.
-                </p>
-              </div>
-
-              <Card className="border-border/60 bg-card/60 shadow-xs">
-                <CardHeader>
-                  <div className="flex items-center gap-2">
-                    <Bot className="size-5 text-primary" />
-                    <CardTitle className="text-base font-semibold">Gated Semantic Search Architecture</CardTitle>
-                  </div>
-                  <CardDescription>Research core powering clinical question-answering</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4 text-sm text-muted-foreground">
-                  <p>
-                    Unlike standard medical LLM tools that search open unverified data, the CuraOne Copilot strictly queries{' '}
-                    <strong className="text-foreground">768-dimensional Gemini embeddings</strong> stored in PostgreSQL with <code className="text-foreground font-mono text-xs">pgvector</code>.
-                  </p>
-                  <div className="rounded-lg border border-border/60 bg-muted/30 p-4 space-y-2 text-xs">
-                    <p className="font-semibold text-foreground">Strict Authorization Rule:</p>
-                    <p>
-                      Similarity retrieval is dynamically gated by active <code className="text-foreground font-mono text-xs">access_requests</code>. Records from external hospitals with expired or absent consent grants are never retrieved into the prompt context.
-                    </p>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setSidebarView('patients')}
-                    className="cursor-pointer"
-                  >
-                    Return to Patients Directory
-                  </Button>
-                </CardContent>
-              </Card>
-            </div>
           )}
         </main>
       </div>

@@ -25,8 +25,8 @@ import {
 import { Badge } from '@/components/ui/badge';
 
 interface DoctorSidebarProps {
-  activeView: 'patients' | 'grants' | 'copilot' | 'new-visit';
-  onSelectView: (view: 'patients' | 'grants' | 'copilot' | 'new-visit') => void;
+  activeView: 'patients' | 'grants' | 'new-visit';
+  onSelectView: (view: 'patients' | 'grants' | 'new-visit') => void;
   isPatientSelected?: boolean;
   pendingGrantsCount?: number;
 }
@@ -135,25 +135,6 @@ export const DoctorSidebar: React.FC<DoctorSidebarProps> = ({
                 {pendingGrantsCount}
               </Badge>
             )}
-          </button>
-
-          {/* AI Copilot (Slice 4) */}
-          <button
-            type="button"
-            onClick={() => onSelectView('copilot')}
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-              activeView === 'copilot'
-                ? 'bg-primary/10 text-primary font-semibold'
-                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              <Sparkles className="size-4 text-foreground" />
-              <span>AI Copilot [RAG]</span>
-            </div>
-            <span className="rounded bg-muted px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground uppercase">
-              Soon
-            </span>
           </button>
         </div>
       </div>

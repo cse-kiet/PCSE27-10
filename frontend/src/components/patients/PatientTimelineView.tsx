@@ -9,6 +9,7 @@ import { EncounterDetailModal } from '@/components/patients/EncounterDetailModal
 import { RecordEncounterModal } from '@/components/patients/RecordEncounterModal';
 import { RequestGrantModal } from '@/components/grants/RequestGrantModal';
 import { PaginationControl } from '@/components/ui/pagination-control';
+import { ClinicalCopilotView } from '@/components/copilot/ClinicalCopilotView';
 import {
   ArrowLeft,
   Lock,
@@ -21,13 +22,15 @@ import {
   Pill,
   ChevronRight,
   FileText,
-  AlertTriangle
+  AlertTriangle,
+  Sparkles
 } from 'lucide-react';
 
 interface PatientTimelineViewProps {
   patientId: string;
   onBack: () => void;
   onNavigateToNewVisit?: () => void;
+  initialTab?: 'timeline' | 'copilot';
 }
 
 function calculateAge(birthdateStr: string): number {
@@ -44,9 +47,11 @@ function calculateAge(birthdateStr: string): number {
 export const PatientTimelineView: React.FC<PatientTimelineViewProps> = ({ 
   patientId, 
   onBack,
-  onNavigateToNewVisit 
+  onNavigateToNewVisit,
+  initialTab = 'timeline',
 }) => {
   const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState<'timeline' | 'copilot'>(initialTab);
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
@@ -102,6 +107,27 @@ export const PatientTimelineView: React.FC<PatientTimelineViewProps> = ({
         </Button>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
+          {activeTab === 'timeline' ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setActiveTab('copilot')}
+              className="gap-1.5 cursor-pointer text-xs border-primary/40 text-primary bg-primary/5 hover:bg-primary/15 transition-colors"
+            >
+              <Sparkles className="size-3.5 text-primary" />
+              <span>AI Copilot [RAG]</span>
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setActiveTab('timeline')}
+              className="gap-1.5 cursor-pointer text-xs transition-colors"
+            >
+              <FileText className="size-3.5" />
+              <span>View Timeline</span>
+            </Button>
+          )}
           {onNavigateToNewVisit && (
             <Button
               variant="outline"
@@ -157,11 +183,66 @@ export const PatientTimelineView: React.FC<PatientTimelineViewProps> = ({
         </div>
       </div>
 
-      {/* 3. Longitudinal Timeline List */}
-      <div className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground px-1">
-          Longitudinal Clinical History ({encounters.length} Encounters)
-        </h2>
+      {/* 2.5 Sub-Navigation Tab Switcher */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/70 pb-3">
+        <div className="inline-flex p-1 rounded-xl bg-muted/60 border border-border/50 gap-1 self-start">
+          <button
+            type="button"
+            onClick={() => setActiveTab('timeline')}
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              activeTab === 'timeline'
+                ? 'bg-background text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <FileText className="size-3.5" />
+            <span>Longitudinal Timeline</span>
+            <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-muted font-mono text-muted-foreground">
+              {encounters.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('copilot')}
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              activeTab === 'copilot'
+                ? 'bg-background text-primary shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <Sparkles className="size-3.5 text-primary" />
+            <span>AI Clinical Copilot & Grounded RAG</span>
+            <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-primary/15 text-primary font-bold">
+              Live
+            </span>
+          </button>
+        </div>
+
+        <div className="text-xs text-muted-foreground">
+          {activeTab === 'timeline' ? (
+            <span>Chronological encounter timeline</span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
+              <ShieldCheck className="size-3.5" />
+              <span>Gated Research Layer Active</span>
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* 3. Tab Content: AI Copilot View OR Longitudinal Timeline List */}
+      {activeTab === 'copilot' ? (
+        <ClinicalCopilotView
+          patientId={patientId}
+          patientName={`${patient.firstName} ${patient.lastName}`}
+          onBackToTimeline={() => setActiveTab('timeline')}
+        />
+      ) : (
+        <div className="space-y-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground px-1">
+            Longitudinal Clinical History ({encounters.length} Encounters)
+          </h2>
 
         {encounters.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground">
@@ -338,6 +419,7 @@ export const PatientTimelineView: React.FC<PatientTimelineViewProps> = ({
           />
         )}
       </div>
+      )}
 
       {/* MODAL 1: Encounter Details Modal */}
       <EncounterDetailModal

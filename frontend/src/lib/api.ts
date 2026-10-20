@@ -68,3 +68,39 @@ export function getApiErrorMessage(err: any, defaultMsg = 'An unexpected error o
 
   return defaultMsg;
 }
+
+// -------------------------------------------------------------
+// RAG API Client Endpoints (Vertical Slice 4)
+// -------------------------------------------------------------
+import type { 
+  RagQueryResponse, 
+  CompareBenchmarkResult, 
+  PatientRagStatus, 
+  RagStrategy 
+} from '../types/rag';
+
+export const ragApi = {
+  async query(params: {
+    patientId: string;
+    query: string;
+    strategy?: RagStrategy;
+    k?: number;
+  }): Promise<RagQueryResponse> {
+    const res = await api.post('/rag/query', params);
+    return res.data.data;
+  },
+
+  async compare(params: {
+    patientId: string;
+    query: string;
+    k?: number;
+  }): Promise<CompareBenchmarkResult> {
+    const res = await api.post('/rag/compare', params);
+    return res.data.data;
+  },
+
+  async getStatus(patientId: string): Promise<PatientRagStatus> {
+    const res = await api.get(`/rag/status/${patientId}`);
+    return res.data.data;
+  },
+};
