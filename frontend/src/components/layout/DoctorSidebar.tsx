@@ -6,7 +6,6 @@ import {
   Users, 
   PlusCircle, 
   ShieldCheck, 
-  Sparkles, 
   Sun, 
   Moon, 
   Laptop, 

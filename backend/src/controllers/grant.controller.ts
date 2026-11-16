@@ -2,14 +2,31 @@ import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as grantService from '../services/grant.service';
 
-const createGrantSchema = z.object({
-  patientId: z.string().uuid('Valid patient UUID is required'),
-  targetHospitalId: z.string().uuid('Valid target hospital UUID is required'),
-  purpose: z.string().min(3, 'Purpose must be at least 3 characters'),
-  durationDays: z.number().int().min(1).max(90).optional(),
-  isBreakGlass: z.boolean().optional(),
-  breakGlassAttestation: z.string().optional(),
-});
+const createGrantSchema = z
+  .object({
+    patientId: z.string().uuid('Valid patient UUID is required'),
+    targetHospitalId: z.string().uuid('Valid target hospital UUID is required'),
+    purpose: z.string().min(3, 'Purpose must be at least 3 characters'),
+    durationDays: z.number().int().min(1).max(90).optional(),
+    isBreakGlass: z.boolean().optional(),
+    breakGlassAttestation: z.string().optional(),
+  })
+  .refine(
+    (data) => {
+      if (data.isBreakGlass) {
+        return (
+          typeof data.breakGlassAttestation === 'string' &&
+          data.breakGlassAttestation.trim().length >= 10
+        );
+      }
+      return true;
+    },
+    {
+      message:
+        'A clinical attestation of at least 10 characters is mandatory when invoking emergency break-glass override',
+      path: ['breakGlassAttestation'],
+    }
+  );
 
 const updateStatusSchema = z.object({
   status: z.enum(['APPROVED', 'REJECTED', 'REVOKED']),

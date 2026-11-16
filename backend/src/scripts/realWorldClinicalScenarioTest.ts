@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 dotenv.config();
 import { db, pool } from '../db';
-import { doctors, patients, hospitals, accessRequests } from '../db/schema';
+import { doctors, patients, hospitals, accessRequests, patientConsents, hospitalClearances } from '../db/schema';
 import { eq, ilike } from 'drizzle-orm';
 import { queryClinicalRag, resolveAuthorizedHospitalScope } from '../services/rag.service';
 
@@ -87,7 +87,7 @@ async function runRealWorldScenario() {
   console.log(`\n🔑 Authorizing Cross-Hospital Institutional Clearance:`);
   console.log(`   [Dual-Key Access]: Patient consents + Carney Hospital clears records for Dr. Tomas Sauer.`);
 
-  // Insert temporary active access grant
+  // Insert temporary active access grant with Dual-Key compliance
   const [activeGrant] = await db
     .insert(accessRequests)
     .values({
@@ -100,6 +100,22 @@ async function runRealWorldScenario() {
       expiresAt: new Date(Date.now() + 3600 * 1000), // 1 hour active grant
     })
     .returning();
+
+  // Key 1: Patient Consent
+  await db.insert(patientConsents).values({
+    requestId: activeGrant.id,
+    patientId: patient.id,
+    status: 'APPROVED',
+    consentedAt: new Date(),
+  });
+
+  // Key 2: Custodial Hospital Clearance
+  await db.insert(hospitalClearances).values({
+    requestId: activeGrant.id,
+    targetHospitalId: carney.id,
+    status: 'APPROVED',
+    clearedAt: new Date(),
+  });
 
   try {
     const scope = await resolveAuthorizedHospitalScope(doctor.id, patient.id);

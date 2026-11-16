@@ -143,9 +143,11 @@ async function runTests() {
   if (carney) {
     console.log(`Granting temporary access to custodial facility: ${carney.name} (${carney.id})`);
     
-    // Insert an approved test access grant
+    const { accessRequests, patientConsents, hospitalClearances } = await import('../db/schema');
+    
+    // Insert an approved test access grant with Dual-Key compliance
     const [testGrant] = await db
-      .insert((await import('../db/schema')).accessRequests)
+      .insert(accessRequests)
       .values({
         patientId: patient.id,
         requestingDoctorId: doctor.id,
@@ -156,6 +158,22 @@ async function runTests() {
         expiresAt: new Date(Date.now() + 3600 * 1000), // 1 hour
       })
       .returning();
+
+    // Key 1: Patient Consent
+    await db.insert(patientConsents).values({
+      requestId: testGrant.id,
+      patientId: patient.id,
+      status: 'APPROVED',
+      consentedAt: new Date(),
+    });
+
+    // Key 2: Custodial Hospital Clearance
+    await db.insert(hospitalClearances).values({
+      requestId: testGrant.id,
+      targetHospitalId: carney.id,
+      status: 'APPROVED',
+      clearedAt: new Date(),
+    });
 
     try {
       const updatedScope = await resolveAuthorizedHospitalScope(doctor.id, patient.id);

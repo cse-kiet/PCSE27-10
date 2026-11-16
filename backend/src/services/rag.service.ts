@@ -4,7 +4,9 @@ import {
   doctors, 
   hospitals, 
   patients, 
-  accessRequests 
+  accessRequests,
+  patientConsents,
+  hospitalClearances
 } from '../db/schema';
 import { eq, and, or, isNull, gt, sql } from 'drizzle-orm';
 import { embedText, synthesizeClinicalAnswer } from './gemini.service';
@@ -108,18 +110,29 @@ export async function resolveAuthorizedHospitalScope(doctorId: string, patientId
   const doctorHospitalName = doc.hospitalName || 'Employing Facility';
 
   // 2. Fetch active approved grants for this patient and requesting hospital
+  // ZERO-TRUST DUAL-KEY ENFORCEMENT AT QUERY BOUNDARY:
+  // Must verify both Key 1 (Patient Consent) and Key 2 (Hospital Clearance) at the database level
   const now = new Date();
   const approvedGrants = await db
     .select({
       targetHospitalId: accessRequests.targetHospitalId,
     })
     .from(accessRequests)
+    .innerJoin(patientConsents, eq(patientConsents.requestId, accessRequests.id))
+    .innerJoin(hospitalClearances, eq(hospitalClearances.requestId, accessRequests.id))
     .where(
       and(
         eq(accessRequests.patientId, patientId),
         eq(accessRequests.requestingHospitalId, doctorHospitalId),
         eq(accessRequests.status, 'APPROVED'),
-        or(isNull(accessRequests.expiresAt), gt(accessRequests.expiresAt, now))
+        or(isNull(accessRequests.expiresAt), gt(accessRequests.expiresAt, now)),
+        // Key 1: Sovereign Patient Consent (Approved or legally bypassed in verified break-glass)
+        or(
+          eq(patientConsents.status, 'APPROVED'),
+          eq(patientConsents.status, 'BYPASSED_BREAK_GLASS')
+        ),
+        // Key 2: Custodial Hospital Clearance (Institutional approval)
+        eq(hospitalClearances.status, 'APPROVED')
       )
     );
 

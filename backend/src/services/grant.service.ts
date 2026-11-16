@@ -99,6 +99,14 @@ export async function createGrantRequest(params: CreateGrantParams) {
   }
 
   const isBreakGlass = Boolean(params.isBreakGlass);
+  if (isBreakGlass && (!params.breakGlassAttestation || params.breakGlassAttestation.trim().length < 10)) {
+    const err: any = new Error(
+      'Emergency break-glass override requires a mandatory physician attestation justifying acute care intervention (minimum 10 characters)'
+    );
+    err.statusCode = 400;
+    throw err;
+  }
+
   // Break-glass is strictly clamped to 24 hours; normal request defaults to 7 days
   const durationDays = isBreakGlass ? 1 : params.durationDays || 7;
   const initialExpiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000);
@@ -114,9 +122,8 @@ export async function createGrantRequest(params: CreateGrantParams) {
       purpose: params.purpose,
       status: isBreakGlass ? 'APPROVED' : 'PENDING',
       isBreakGlass: isBreakGlass,
-      breakGlassAttestation: isBreakGlass
-        ? params.breakGlassAttestation || 'Emergency override: Patient incapacitated in acute care'
-        : null,
+      breakGlassAttestation:
+        isBreakGlass && params.breakGlassAttestation ? params.breakGlassAttestation.trim() : null,
       expiresAt: initialExpiresAt,
     })
     .returning();
@@ -133,7 +140,7 @@ export async function createGrantRequest(params: CreateGrantParams) {
     })
     .returning();
 
-  // 3. Insert Key 2: Custodial Hospital Clearance
+  // 3. Insert Key 2: Custodial Hospital Clearance (Bilateral Audit Flagging)
   const [createdClearance] = await db
     .insert(hospitalClearances)
     .values({
@@ -142,6 +149,10 @@ export async function createGrantRequest(params: CreateGrantParams) {
       status: isBreakGlass ? 'APPROVED' : 'PENDING',
       clearedAt: isBreakGlass ? now : null,
       reviewedByEmail: isBreakGlass ? 'system.breakglass@curaone.health' : null,
+      flaggedForHostReview: isBreakGlass,
+      hostReviewNotes: isBreakGlass
+        ? `Emergency Break-Glass Override: Auto-cleared for 24h acute care. Mandatory Physician Attestation: ${params.breakGlassAttestation?.trim()}`
+        : null,
     })
     .returning();
 

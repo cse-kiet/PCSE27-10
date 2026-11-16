@@ -5,7 +5,9 @@ import {
   clinicalEvents, 
   hospitals, 
   doctors, 
-  accessRequests 
+  accessRequests,
+  patientConsents,
+  hospitalClearances
 } from '../db/schema';
 import { eq, and, or, ilike, isNull, gt, desc, sql, count } from 'drizzle-orm';
 
@@ -162,6 +164,8 @@ export async function getTimelineForProvider(patientId: string, requestingHospit
   const patient = await getPatientById(patientId);
 
   // 1. Find all active, approved grants for this patient and requesting hospital
+  // ZERO-TRUST DUAL-KEY ENFORCEMENT AT QUERY BOUNDARY:
+  // Must verify both Key 1 (Patient Consent) and Key 2 (Hospital Clearance) at the database level
   const now = new Date();
   const approvedGrants = await db
     .select({
@@ -171,12 +175,21 @@ export async function getTimelineForProvider(patientId: string, requestingHospit
       purpose: accessRequests.purpose,
     })
     .from(accessRequests)
+    .innerJoin(patientConsents, eq(patientConsents.requestId, accessRequests.id))
+    .innerJoin(hospitalClearances, eq(hospitalClearances.requestId, accessRequests.id))
     .where(
       and(
         eq(accessRequests.patientId, patientId),
         eq(accessRequests.requestingHospitalId, requestingHospitalId),
         eq(accessRequests.status, 'APPROVED'),
-        or(isNull(accessRequests.expiresAt), gt(accessRequests.expiresAt, now))
+        or(isNull(accessRequests.expiresAt), gt(accessRequests.expiresAt, now)),
+        // Key 1: Sovereign Patient Consent (Approved or legally bypassed in verified break-glass)
+        or(
+          eq(patientConsents.status, 'APPROVED'),
+          eq(patientConsents.status, 'BYPASSED_BREAK_GLASS')
+        ),
+        // Key 2: Custodial Hospital Clearance (Institutional approval)
+        eq(hospitalClearances.status, 'APPROVED')
       )
     );
 

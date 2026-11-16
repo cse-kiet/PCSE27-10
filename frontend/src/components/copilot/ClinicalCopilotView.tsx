@@ -14,9 +14,7 @@ import {
   ArrowLeft,
   Loader2,
   Stethoscope,
-  Pill,
   Clock,
-  AlertCircle
 } from 'lucide-react';
 
 interface ClinicalCopilotViewProps {
@@ -94,7 +92,6 @@ All clinical answers are strictly synthesized from authorized custodial records 
   const {
     mutate: executeQuery,
     isPending: isQuerying,
-    error: queryError,
   } = useMutation({
     mutationFn: (params: { patientId: string; query: string }) =>
       ragApi.query(params),

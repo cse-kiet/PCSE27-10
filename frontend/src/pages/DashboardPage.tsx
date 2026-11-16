@@ -19,8 +19,6 @@ import { PatientSecurityAuditView } from '@/components/patient/PatientSecurityAu
 import { AdminSidebar, type AdminViewTab } from '@/components/layout/AdminSidebar';
 import { AdminHospitalsView } from '@/components/admin/AdminHospitalsView';
 import { AdminAuditView } from '@/components/admin/AdminAuditView';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();

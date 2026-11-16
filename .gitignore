@@ -10,6 +10,7 @@ node_modules/
 demo_credentials.txt
 CREDENTIALS.txt
 *.credentials.txt
+/docs
 
 # Production / Build outputs
 dist/

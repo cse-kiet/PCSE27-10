@@ -17,7 +17,6 @@ import {
   Copy, 
   Check, 
   Clock, 
-  FileText, 
   RotateCw, 
   Search, 
   Sparkles,

@@ -180,7 +180,7 @@ def run():
     summary.to_csv(os.path.join(OUT,'results','benchmark_summary.csv'),index=False)
     timing.to_csv(os.path.join(OUT,'results','benchmark_timing.csv'),index=False)
     with open(os.path.join(OUT,'results','benchmark_metadata.json'),'w') as f:
-        json.dump({'seed':SEED,'cohort_patients':len(cohort),'event_count':len(events),'query_count':len(queries),'k_values':K_VALUES,'query_definition':'Query generated from an authorized event description; relevant set is events from the same encounter intersected with the authorization scope.','authorization_policy':'Requesting hospital plus first two external hospitals by event volume are authorized; remaining hospitals are unauthorized experimental annotations.','note':'This benchmark uses Synthea data already included in the CuraOne repository. Authorization labels are experimental annotations and are not source-dataset facts.'},f,indent=2)
+        json.dump({'seed':SEED,'cohort_patients':len(cohort),'event_count':len(events),'query_count':len(queries),'k_values':K_VALUES,'query_definition':'Query generated from an authorized event description; relevant set is events from the same encounter intersected with the authorization scope.','authorization_policy':'Requesting hospital plus the first external hospital by event volume are authorized; remaining hospitals are unauthorized experimental annotations.','note':'This benchmark uses Synthea data already included in the CuraOne repository. Authorization labels are experimental annotations and are not source-dataset facts.'},f,indent=2)
     print('EVENTS',len(events),'PATIENTS',len(cohort),'QUERIES',len(queries),'ROWS',len(result))
     print(summary.to_string(index=False))
     print('TIMING',json.dumps(timing_summary,indent=2))
